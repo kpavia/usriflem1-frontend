@@ -6,9 +6,10 @@ function VideosPage() {
     const [videos, setVideos] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
+    const apiBaseUrl = import.meta.env.VITE_API_BASE_URL;
 
     useEffect(() => {
-        fetch('http://127.0.0.1:8000/api/v1/videos')
+        fetch(`${apiBaseUrl}/v1/videos`)
         .then((response) => response.json())
         .then((data) => {
             setVideos(data)

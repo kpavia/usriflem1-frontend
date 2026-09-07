@@ -52,6 +52,9 @@
 
 body {
   margin: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
 }
 
 #root {
@@ -60,7 +63,7 @@ body {
   margin: 0 auto;
   text-align: center;
   border-inline: 1px solid var(--border);
-  min-height: 100svh;
+  flex: 1;
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
@@ -125,4 +128,17 @@ code {
   line-height: 135%;
   padding: 4px 8px;
   background: var(--code-bg);
+}
+
+.logo {
+  text-align: center;
+}
+
+footer {
+  background-color: #4A4E28;
+}
+
+#homeLink {
+  text-decoration: none;
+  color: inherit;
 }
