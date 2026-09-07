@@ -23,4 +23,4 @@ This is the React frontend for usriflem1.com, a site for M1 Garand collectors. I
 
 ## Deployment
 
-Heroku-style: `Procfile` serves the static `dist/` with `serve -s dist -l $PORT`. Build with `npm run build` first.
+Heroku-style: `Procfile` serves the static `dist/` with `serve -s dist -l $PORT`. Build with `npm run build` first. Node is pinned to `24.x` (LTS) via `engines` in `package.json` so the build platform's Node version is stable; local dev may run a newer Node (npm only warns).
