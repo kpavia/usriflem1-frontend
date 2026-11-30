@@ -1,72 +1,135 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import LookupForm from '../components/LookupForm';
+import { MAKERS, validateSerial } from '../lib/serialLookup';
 import SerialNumberData from '../components/SerialNumberData';
+
+const apiBaseUrl = import.meta.env.VITE_API_BASE_URL;
+
+// Turn a DRF 400 body like {"serial_number": ["..."]} into one readable message.
+function messageFromErrorBody(body) {
+    if (!body || typeof body !== 'object') return null;
+    const messages = Object.values(body).flat().filter((m) => typeof m === 'string');
+    return messages.length ? messages.join(' ') : null;
+}
 
 
 function SerialNumberDataPage() {
+    const [searchParams] = useSearchParams();
+    const serialParam = searchParams.get('serial_number') ?? '';
+    const makerParam = (searchParams.get('maker') ?? 'SA').toUpperCase();
+    const hasQuery = serialParam !== '';
 
-    const [serialNumber, setSerialNumber] = useState('');
-    const [maker, setMaker] = useState('');
-    const [result, setResult] = useState(null);
-    const [error, setError] = useState(null);
-    const apiBaseUrl = import.meta.env.VITE_API_BASE_URL;
+    // Validate the URL params during render; only a valid query is sent to the API.
+    const { sn, error: serialError } = validateSerial(serialParam);
+    const validationError = !hasQuery ? null
+        : serialError ?? (MAKERS.some((m) => m.value === makerParam) ? null : 'Choose Springfield Armory or Winchester.');
+    const queryKey = hasQuery && !validationError ? `${sn}|${makerParam}` : null;
 
-    async function handleSubmit(event) {
-        event.preventDefault();
-        setError(null);
-        setResult(null);
+    // The last finished request: { key, status: 'done' | 'not-found' | 'error', data, message }
+    const [result, setResult] = useState({ key: null });
 
-        const url = `${apiBaseUrl}/v1/serial-number/lookup/?serial_number=${serialNumber}&maker=${maker}`;
+    useEffect(() => {
+        if (!queryKey) return;
 
-        try {
-            const response = await fetch(url);
+        const controller = new AbortController();
+        const params = new URLSearchParams({ serial_number: sn, maker: makerParam });
 
-            if (!response.ok) {
-                throw new Error(`Request failed with status ${response.status}`);
-            }
+        fetch(`${apiBaseUrl}/v1/serial-number/lookup/?${params.toString()}`, { signal: controller.signal })
+            .then(async (response) => {
+                const body = await response.json().catch(() => null);
+                if (!response.ok) {
+                    throw new Error(messageFromErrorBody(body) ?? `Request failed with status ${response.status}`);
+                }
+                if (!body || Object.keys(body).length === 0) {
+                    setResult({ key: queryKey, status: 'not-found' });
+                } else {
+                    setResult({ key: queryKey, status: 'done', data: body });
+                }
+            })
+            .catch((err) => {
+                if (err.name === 'AbortError') return;
+                setResult({ key: queryKey, status: 'error', message: err.message });
+            });
 
-            const data = await response.json();
-            if (Object.keys(data).length === 0) {
-                throw new Error('Response was returned empty');
-            }
-            setResult(data);
-            setSerialNumber('');
-            setMaker('');
-        } catch (err) {
-            setError(err.message);
-        }
+        return () => controller.abort();
+    }, [queryKey, sn, makerParam]);
+
+    let lookup;
+    if (validationError) lookup = { status: 'error', message: validationError };
+    else if (result.key !== queryKey) lookup = { status: 'loading' };
+    else lookup = result;
+
+    // No serial in the URL: show the full intro and lookup card.
+    if (!hasQuery) {
+        return (
+            <>
+                <title>Serial Number Lookup — US Rifle M1</title>
+                <div className="container-site">
+                    <div className="page-intro">
+                        <span className="eyebrow">WWII Production Data</span>
+                        <h1>M1 Garand serial number lookup</h1>
+                        <p>
+                            Enter your serial number and choose the manufacturer to see the month and year
+                            your rifle was produced and the drawing numbers of its associated parts.
+                        </p>
+                    </div>
+                    <div className="lookup-page-form">
+                        <LookupForm variant="card" />
+                    </div>
+                </div>
+            </>
+        );
     }
-    
+
+    const makerLabel = MAKERS.find((m) => m.value === makerParam)?.label ?? makerParam;
+
     return (
         <>
-            <form onSubmit={handleSubmit}>
-                <h1>M1 Garand WW2 Production Data</h1>
-                <p>Input your serial number and select the manufacturer to see the month and year your rifle was produced and the correct drawing numbers of associated parts.
-    This information is educational and taken under fair use from data gathered by Bruce Canfield and Scott Duff.</p>
-                <div className="row mt-4">
-                    <div className="col">
-                        <label>Serial Number: </label>
-                        <input
-                            type="text"
-                            value={serialNumber}
-                            onChange={(e) => setSerialNumber(e.target.value)}
-                        />
+            <title>{`Serial ${serialParam} (${makerLabel}) — US Rifle M1`}</title>
+
+            <div className="lookup-bar-band">
+                {/* key remounts the form so its fields follow the URL */}
+                <LookupForm
+                    key={searchParams.toString()}
+                    variant="bar"
+                    initialSerial={serialParam}
+                    initialMaker={makerParam}
+                    busy={lookup.status === 'loading'}
+                />
+            </div>
+
+            <div className="results container-site">
+                <nav className="breadcrumb-trail" aria-label="Breadcrumb">
+                    <Link to="/serial-number-data">Serial Lookup</Link> <span aria-hidden="true">/</span> Result
+                </nav>
+
+                {lookup.status === 'loading' && (
+                    <div className="status-panel" role="status">
+                        <p>Looking up serial {serialParam}…</p>
                     </div>
-                </div>
-                <div className="row mt-5">
-                    <div className="col">
-                        <label>Manufacturer: </label>
-                        <select value={maker} onChange={(e) => setMaker(e.target.value)}>
-                            <option value="">Select a Manufacturer</option>
-                            <option value="SA">Springfield Armory</option>
-                            <option value="W">Winchester Repeating Arms</option>
-                        </select>
+                )}
+
+                {lookup.status === 'not-found' && (
+                    <div className="status-panel status-panel--error" role="alert">
+                        <h2>No production record found</h2>
+                        <p>
+                            We couldn't find {makerLabel} serial {serialParam}. Check the number on the
+                            receiver heel and that the right manufacturer is selected.
+                        </p>
                     </div>
-                </div>
-                <button type="submit" className="btn btn-primary mt-3">Submit</button>
-            </form>
-            {error && <p className="text-danger">{error}</p>}
-            {result && <SerialNumberData data={result} />}
+                )}
+
+                {lookup.status === 'error' && (
+                    <div className="status-panel status-panel--error" role="alert">
+                        <h2>Lookup failed</h2>
+                        <p>{lookup.message}</p>
+                    </div>
+                )}
+
+                {lookup.status === 'done' && <SerialNumberData data={lookup.data} />}
+            </div>
         </>
-    )
+    );
 }
 export default SerialNumberDataPage;

@@ -1,18 +1,19 @@
-function Video(props) {
-    const title = props.title;
-    const link = props.link;
-    
+function Video({ title, link }) {
     return (
-        <div className="mb-5">
-            <h4>{title}</h4>
-            <div className="ratio ratio-16x9">
+        <article className="video-card">
+            <div className="video-frame">
+                {/* loading="lazy" defers embeds below the fold until the user scrolls near them */}
                 <iframe
-                  src={link}
-                  allowFullScreen
-                  referrerPolicy="strict-origin-when-cross-origin">
-                </iframe>
+                    src={link}
+                    title={title}
+                    loading="lazy"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                    referrerPolicy="strict-origin-when-cross-origin"
+                />
             </div>
-        </div>
-    )
+            <h3 className="video-card__title">{title}</h3>
+        </article>
+    );
 }
 export default Video;

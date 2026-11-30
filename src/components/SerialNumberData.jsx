@@ -1,154 +1,142 @@
-function SerialNumberData({ data }) {
+import { useState } from 'react';
 
-    let maker = data.maker;
-    if (maker === 'SA') {
-        maker = 'Springfield Armory';
-    } else {
-        maker = 'Winchester Repeating Arms';
+// Part arrays returned by /v1/serial-number/lookup/, in display order.
+// Each entry has drawing_number (followers use revision_number), and may have sn_range and notes.
+const PARTS = [
+    { key: 'op_rods', label: 'Operating rod' },
+    { key: 'bolts', label: 'Bolt' },
+    { key: 'trigger_housings', label: 'Trigger housing' },
+    { key: 'trigger_guards', label: 'Trigger guard' },
+    { key: 'triggers', label: 'Trigger' },
+    { key: 'hammers', label: 'Hammer' },
+    { key: 'safeties', label: 'Safety' },
+    { key: 'bullet_guides', label: 'Bullet guide' },
+    { key: 'followers', label: 'Follower', numberField: 'revision_number' },
+];
+
+const MAKER_NAMES = { SA: 'Springfield Armory', W: 'Winchester Repeating Arms' };
+
+function formatSerial(sn) {
+    const n = Number(sn);
+    return Number.isFinite(n) ? n.toLocaleString('en-US') : String(sn ?? '');
+}
+
+
+function PartRows({ label, entries, numberField }) {
+    if (!entries || entries.length === 0) {
+        return (
+            <tbody>
+                <tr>
+                    <th scope="row">{label}</th>
+                    <td colSpan={3} className="muted">No record for this serial</td>
+                </tr>
+            </tbody>
+        );
     }
 
     return (
-       <div className="row mt-4">
-            <div className="col-md-3"></div>
-            <div className="col-md-6">
-                <div className="table-responsive">
-                    <h3>Rifle Production Data</h3>
-                    <table className="table">
-                        <tbody>
+        <tbody className={entries.length > 1 ? 'has-many' : undefined}>
+            {entries.map((entry, i) => (
+                <tr key={`${entry[numberField]}-${i}`}>
+                    {i === 0 && <th scope="rowgroup" rowSpan={entries.length}>{label}</th>}
+                    <td className="dwg">{entry[numberField] || '—'}</td>
+                    <td className={entry.sn_range ? 'range' : 'range is-empty'}>{entry.sn_range || '—'}</td>
+                    <td className={entry.notes ? 'notes' : 'notes is-empty'}>{entry.notes || ''}</td>
+                </tr>
+            ))}
+        </tbody>
+    );
+}
+
+
+function SerialNumberData({ data }) {
+    const [copied, setCopied] = useState(false);
+    const maker = MAKER_NAMES[data.maker] ?? data.maker;
+    const stock = data.stock ?? {};
+
+    async function copyLink() {
+        try {
+            await navigator.clipboard.writeText(window.location.href);
+            setCopied(true);
+            setTimeout(() => setCopied(false), 2000);
+        } catch {
+            setCopied(false);
+        }
+    }
+
+    return (
+        <div className="results__grid">
+            <section className="summary-card" aria-label="Rifle summary">
+                <div>
+                    <span className="summary-card__label">Manufacturer</span>
+                    <span className="summary-card__maker">{maker}</span>
+                </div>
+                <div>
+                    <span className="summary-card__label">Receiver serial</span>
+                    <span className="summary-card__serial">{formatSerial(data.sn)}</span>
+                </div>
+                <div className="summary-card__date-block">
+                    <span className="summary-card__label">Manufactured</span>
+                    <span className="summary-card__date">{data.month} {data.year}</span>
+                </div>
+                {stock.cartouche && (
+                    <div>
+                        <span className="summary-card__label">Stock cartouche</span>
+                        <span className="summary-card__stock">
+                            {stock.cartouche}{stock.notes ? ` — ${stock.notes}` : ''}
+                        </span>
+                    </div>
+                )}
+                <div className="summary-card__actions">
+                    <button type="button" className="btn-ghost" onClick={copyLink}>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1" />
+                            <path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1" />
+                        </svg>
+                        <span aria-live="polite">{copied ? 'Link copied' : 'Copy link'}</span>
+                    </button>
+                    <button type="button" className="btn-ghost" onClick={() => window.print()}>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <path d="M6 9V3h12v6" />
+                            <rect x="4" y="9" width="16" height="8" rx="1" />
+                            <path d="M7 14h10v7H7z" />
+                        </svg>
+                        Print sheet
+                    </button>
+                </div>
+            </section>
+
+            <section className="parts-card" aria-labelledby="parts-heading">
+                <div className="parts-card__head">
+                    <h2 id="parts-heading">Possible correct parts</h2>
+                    <span className="muted small">Drawing numbers in use around this serial</span>
+                </div>
+                <div className="table-scroll">
+                    <table className="parts-table">
+                        <thead>
                             <tr>
-                                <td className="text-start">Maker:</td>
-                                <td>{maker}</td>
+                                <th scope="col">Part</th>
+                                <th scope="col">Drawing no.</th>
+                                <th scope="col">Serial range</th>
+                                <th scope="col">Notes</th>
                             </tr>
-                            <tr>
-                                <td className="text-start">Serial Number:</td>
-                                <td>{data.sn}</td>
-                            </tr>
-                            <tr>
-                                <td className="text-start">Month:</td>
-                                <td>{data.month}</td>
-                            </tr>
-                            <tr>
-                                <td className="text-start">Year:</td>
-                                <td>{data.year}</td>
-                            </tr>
-                            <tr>
-                                <td className="text-start">Stock:</td>
-                                <td>{data.stock.cartouche}</td>
-                            </tr>
-                            <tr>
-                                <td className="text-start">
-                                    Possible Op Rods:
-                                </td>
-                                <td>
-                                    <ul className="list-unstyled mb-0">
-                                        {data.op_rods.map((op_rod) => (
-                                            <li key={op_rod.drawing_number}>{op_rod.drawing_number}</li>
-                                        ))}
-                                    </ul>
-                                </td>
-                            </tr>
-                            <tr>
-                                <td className="text-start">
-                                    Possible Bolts:
-                                </td>
-                                <td>
-                                    <ul className="list-unstyled mb-0">
-                                        {data.bolts.map((bolt) => (
-                                            <li key={bolt.drawing_number}>{bolt.drawing_number}</li>
-                                        ))}
-                                    </ul>
-                                </td>
-                            </tr>
-                            <tr>
-                                <td className="text-start">
-                                    Possible Bullet Guides:
-                                </td>
-                                <td>
-                                    <ul className="list-unstyled mb-0">
-                                        {data.bullet_guides.map((bullet_guide) => (
-                                            <li key={bullet_guide.drawing_number}>{bullet_guide.drawing_number}</li>
-                                        ))}
-                                    </ul>
-                                </td>
-                            </tr>
-                            <tr>
-                                <td className="text-start">
-                                    Possible Trigger Housings:
-                                </td>
-                                <td>
-                                    <ul className="list-unstyled mb-0">
-                                        {data.trigger_housings.map((trigger_housing) => (
-                                            <li key={trigger_housing.drawing_number}>{trigger_housing.drawing_number}</li>
-                                        ))}
-                                    </ul>
-                                </td>
-                            </tr>
-                            <tr>
-                                <td className="text-start">
-                                    Possible Trigger Guards:
-                                </td>
-                                <td>
-                                    <ul className="list-unstyled mb-0">
-                                        {data.trigger_guards.map((trigger_guard) => (
-                                            <li key={trigger_guard.drawing_number}>{trigger_guard.drawing_number}</li>
-                                        ))}
-                                    </ul>
-                                </td>
-                            </tr>
-                            <tr>
-                                <td className="text-start">
-                                    Possible Triggers:
-                                </td>
-                                <td>
-                                    <ul className="list-unstyled mb-0">
-                                        {data.triggers.map((trigger) => (
-                                            <li key={trigger.drawing_number}>{trigger.drawing_number}</li>
-                                        ))}
-                                    </ul>
-                                </td>
-                            </tr>
-                            <tr>
-                                <td className="text-start">
-                                    Possible Safeties:
-                                </td>
-                                <td>
-                                    <ul className="list-unstyled mb-0">
-                                        {data.safeties.map((safety) => (
-                                            <li key={safety.drawing_number}>{safety.drawing_number}</li>
-                                        ))}
-                                    </ul>
-                                </td>
-                            </tr>
-                            <tr>
-                                <td className="text-start">
-                                    Possible Hammers:
-                                </td>
-                                <td>
-                                    <ul className="list-unstyled mb-0">
-                                        {data.hammers.map((hammer) => (
-                                            <li key={hammer.drawing_number}>{hammer.drawing_number}</li>
-                                        ))}
-                                    </ul>
-                                </td>
-                            </tr>
-                            <tr>
-                                <td className="text-start">
-                                    Possible Followers:
-                                </td>
-                                <td>
-                                    <ul className="list-unstyled mb-0">
-                                        {data.followers.map((follower) => (
-                                            <li key={follower.revision_number}>{follower.revision_number}</li>
-                                        ))}
-                                    </ul>
-                                </td>
-                            </tr>
-                        </tbody>
+                        </thead>
+                        {PARTS.map((part) => (
+                            <PartRows
+                                key={part.key}
+                                label={part.label}
+                                entries={data[part.key]}
+                                numberField={part.numberField ?? 'drawing_number'}
+                            />
+                        ))}
                     </table>
                 </div>
-            </div>
-            <div className="col-md-3"></div>
-       </div>
-    )
+                <p className="parts-card__foot">
+                    Data from research by Bruce Canfield and Scott Duff, used for educational purposes.
+                    Verify against the published references.
+                </p>
+            </section>
+        </div>
+    );
 }
 export default SerialNumberData;

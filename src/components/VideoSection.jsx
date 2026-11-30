@@ -1,19 +1,23 @@
 import Video from './Video';
 
 
-function VideoSection({title, videos}) {
+function VideoSection({ title, videos }) {
+    const headingId = `videos-${title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+
     return (
-        <div>
-            <h2 className="mt-3">{title}</h2>
-            <div className="row mb-5 mt-5">
+        <section className="video-section" aria-labelledby={headingId}>
+            <div className="video-section__head">
+                <h2 id={headingId}>{title}</h2>
+                <span className="video-section__count">
+                    {videos.length} {videos.length === 1 ? 'film' : 'films'}
+                </span>
+            </div>
+            <div className="video-grid">
                 {videos.map((video) => (
-                    <div className="col-6" key={video.link}>
-                        <Video title={video.title} link={video.link} />
-                    </div>
+                    <Video key={video.link} title={video.title} link={video.link} />
                 ))}
             </div>
-        </div>
-        
-    )
+        </section>
+    );
 }
 export default VideoSection;
