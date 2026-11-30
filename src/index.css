@@ -481,6 +481,8 @@ h1, h2, h3, h4 {
   text-transform: uppercase;
   color: #E6D3A8;
 }
+.summary-card__month { display: block; font-size: clamp(1.75rem, 2.6vw, 2.25rem); letter-spacing: 0.04em; overflow-wrap: anywhere; }
+.summary-card__year { display: block; }
 .summary-card__stock { font-size: 0.9375rem; color: #E4E0CC; }
 .summary-card__actions { display: flex; flex-wrap: wrap; gap: 10px; }
 
@@ -540,6 +542,23 @@ h1, h2, h3, h4 {
   .parts-table .range::before { content: 's/n '; }
   .parts-table .notes { flex-basis: 100%; min-width: 0; }
   .parts-table .is-empty { display: none; }
+}
+
+/* SRS records table */
+.srs-table tbody th { white-space: normal; }
+.srs-date { display: block; }
+.srs-date__raw { display: block; font-family: var(--font-mono); font-size: 0.8125rem; font-weight: 400; color: var(--ink-3); }
+.srs-usage { font-family: var(--font-mono); font-size: 0.9375rem; letter-spacing: 0.02em; }
+.srs-vol { font-family: var(--font-mono); font-size: 0.875rem; color: var(--ink-2); white-space: nowrap; }
+a.btn-ghost { text-decoration: none; }
+a.btn-ghost:hover { color: var(--paper); }
+
+@media (max-width: 640px) {
+  .srs-table tbody { padding: 0; border: 0; }
+  .srs-table tbody tr { padding: 12px 0; border-bottom: 1px solid var(--rule-2); }
+  .srs-table .srs-date__raw { display: inline; margin-left: 8px; }
+  .srs-table .srs-usage { flex-basis: 100%; }
+  .srs-table .srs-vol::before { content: 'Vol. '; }
 }
 
 /* ---------- Videos ---------- */

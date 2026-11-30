@@ -13,6 +13,7 @@ function SiteHeader() {
                 </Link>
                 <nav className="site-nav" aria-label="Main">
                     <NavLink to="/serial-number-data" className={navClass}>Serial Lookup</NavLink>
+                    <NavLink to="/srs-lookup/" className={navClass}>SRS Lookup</NavLink>
                     <NavLink to="/videos" className={navClass}>Training Films</NavLink>
                     <a href="#sources" className="site-nav__link">Sources</a>
                 </nav>

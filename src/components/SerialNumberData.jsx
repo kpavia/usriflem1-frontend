@@ -77,7 +77,10 @@ function SerialNumberData({ data }) {
                 </div>
                 <div className="summary-card__date-block">
                     <span className="summary-card__label">Manufactured</span>
-                    <span className="summary-card__date">{data.month} {data.year}</span>
+                    <span className="summary-card__date">
+                        <span className="summary-card__month">{data.month}</span>
+                        <span className="summary-card__year">{data.year}</span>
+                    </span>
                 </div>
                 {stock.cartouche && (
                     <div>
