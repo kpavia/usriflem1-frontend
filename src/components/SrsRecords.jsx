@@ -18,7 +18,7 @@ function SrsRecords({ serialNumber, records }) {
                     <span className="summary-card__serial">{formatSerial(serialNumber)}</span>
                 </div>
                 <div className="summary-card__date-block">
-                    <span className="summary-card__label">SRS records</span>
+                    <span className="summary-card__label">Historical Records</span>
                     <span className="summary-card__date">{records.length}</span>
                 </div>
                 {firearms.length > 0 && (
@@ -39,8 +39,8 @@ function SrsRecords({ serialNumber, records }) {
 
             <section className="parts-card" aria-labelledby="srs-heading">
                 <div className="parts-card__head">
-                    <h2 id="srs-heading">Springfield Research Service records</h2>
-                    <span className="muted small">In the order they appear in the source</span>
+                    <h2 id="srs-heading">Historical Ordnance Records</h2>
+                    {/* <span className="muted small">In the order they appear in the source</span> */}
                 </div>
                 <div className="table-scroll">
                     <table className="parts-table srs-table">
@@ -48,8 +48,8 @@ function SrsRecords({ serialNumber, records }) {
                             <tr>
                                 <th scope="col">Date</th>
                                 <th scope="col">Model</th>
-                                <th scope="col">Usage</th>
-                                <th scope="col">Volume</th>
+                                <th scope="col">Reported Use</th>
+                                {/* <th scope="col">Volume</th> */}
                             </tr>
                         </thead>
                         <tbody>
@@ -59,11 +59,11 @@ function SrsRecords({ serialNumber, records }) {
                                     <tr key={`${r.date}-${i}`}>
                                         <th scope="row">
                                             <span className="srs-date">{readable ?? r.date ?? '—'}</span>
-                                            {readable && <span className="srs-date__raw">{r.date}</span>}
+                                            {/* {readable && <span className="srs-date__raw">{r.date}</span>} */}
                                         </th>
                                         <td className={r.model ? 'dwg' : 'dwg is-empty'}>{r.model || '—'}</td>
                                         <td className="srs-usage">{r.usage}</td>
-                                        <td className={r.source ? 'srs-vol' : 'srs-vol is-empty'}>{r.source || '—'}</td>
+                                        {/* <td className={r.source ? 'srs-vol' : 'srs-vol is-empty'}>{r.source || '—'}</td> */}
                                     </tr>
                                 );
                             })}
@@ -71,7 +71,7 @@ function SrsRecords({ serialNumber, records }) {
                     </table>
                 </div>
                 <p className="parts-card__foot">
-                    Transcribed from Springfield Research Service records. Usage text is reproduced as written in the source.
+                    This lookup provides historical ordnance data for research purposes and is not affiliated with, endorsed by, or a substitute for official Springfield Research Service publications or archival research letters.
                 </p>
             </section>
         </div>
